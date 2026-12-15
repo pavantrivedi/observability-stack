@@ -1,0 +1,50 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: default
+  group_by: [alertname, instance]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # Pages wake someone up, so they are grouped quickly and repeated hourly.
+    - matchers:
+        - severity="page"
+      receiver: oncall-page
+      group_wait: 10s
+      repeat_interval: 1h
+    # Tickets can wait for working hours.
+    - matchers:
+        - severity="ticket"
+      receiver: ticket-queue
+      repeat_interval: 24h
+
+inhibit_rules:
+  # If a target is down, its slower symptoms are noise.
+  - source_matchers:
+      - alertname="InstanceDown"
+    target_matchers:
+      - severity=~"warning|ticket"
+    equal: [instance]
+  # A page for an SLO already covers the matching ticket-level alert.
+  - source_matchers:
+      - severity="page"
+      - slo="availability"
+    target_matchers:
+      - severity="ticket"
+      - slo="availability"
+    equal: [instance]
+
+# Swap the webhook URLs for Slack, PagerDuty, Opsgenie or email in a real setup.
+# Secrets belong in files (api_url_file, routing_key_file), never in this repository.
+receivers:
+  - name: default
+  - name: oncall-page
+    webhook_configs:
+      - url: http://webhook-echo:8080/page
+        send_resolved: true
+  - name: ticket-queue
+    webhook_configs:
+      - url: http://webhook-echo:8080/ticket
+        send_resolved: true

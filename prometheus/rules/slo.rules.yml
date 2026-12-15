@@ -1,0 +1,95 @@
+# Availability SLO: 99.9% over 30 days, so the error budget is 0.1% (0.001).
+#
+# Burn rate = observed error ratio / error budget. A burn rate of 1 uses exactly
+# the whole budget over the SLO window. The alerts below follow the multi-window,
+# multi-burn-rate approach from the Google SRE Workbook: a long window proves the
+# problem is real, a short window proves it is still happening, so alerts are
+# fast to fire and fast to clear.
+#
+#   burn rate   long / short window   budget spent   severity
+#   14.4        1h  / 5m              2% in 1h       page
+#   6           6h  / 30m             5% in 6h       page
+#   3           1d  / 2h              10% in 1d      ticket
+#   1           3d  / 6h              10% in 3d      ticket
+#
+# The SLI here is the synthetic probe (probe_success). For a real service,
+# replace the recording rules with a request-based ratio such as
+# 5xx responses / total responses; the alerts do not change.
+
+groups:
+  - name: slo-availability-recording
+    interval: 1m
+    rules:
+      - record: instance:probe_error:ratio_5m
+        expr: 1 - avg_over_time(probe_success{job="blackbox-http"}[5m])
+      - record: instance:probe_error:ratio_30m
+        expr: 1 - avg_over_time(probe_success{job="blackbox-http"}[30m])
+      - record: instance:probe_error:ratio_1h
+        expr: 1 - avg_over_time(probe_success{job="blackbox-http"}[1h])
+      - record: instance:probe_error:ratio_2h
+        expr: 1 - avg_over_time(probe_success{job="blackbox-http"}[2h])
+      - record: instance:probe_error:ratio_6h
+        expr: 1 - avg_over_time(probe_success{job="blackbox-http"}[6h])
+      - record: instance:probe_error:ratio_1d
+        expr: 1 - avg_over_time(probe_success{job="blackbox-http"}[1d])
+      - record: instance:probe_error:ratio_3d
+        expr: 1 - avg_over_time(probe_success{job="blackbox-http"}[3d])
+
+  - name: slo-availability-alerts
+    interval: 1m
+    rules:
+      - alert: ErrorBudgetBurnFast
+        expr: |
+          instance:probe_error:ratio_1h > (14.4 * 0.001)
+          and
+          instance:probe_error:ratio_5m > (14.4 * 0.001)
+        for: 2m
+        labels:
+          severity: page
+          slo: availability
+        annotations:
+          summary: "{{ $labels.instance }} is burning its error budget 14.4x too fast"
+          description: "At this rate the 30-day error budget is gone in about 2 days. Page the on-call."
+          runbook_url: https://github.com/pavantrivedi/observability-stack/blob/main/docs/runbooks.md#errorbudgetburnfast
+
+      - alert: ErrorBudgetBurnSlow
+        expr: |
+          instance:probe_error:ratio_6h > (6 * 0.001)
+          and
+          instance:probe_error:ratio_30m > (6 * 0.001)
+        for: 15m
+        labels:
+          severity: page
+          slo: availability
+        annotations:
+          summary: "{{ $labels.instance }} is burning its error budget 6x too fast"
+          description: "5% of the 30-day error budget has gone in the last 6 hours."
+          runbook_url: https://github.com/pavantrivedi/observability-stack/blob/main/docs/runbooks.md#errorbudgetburnslow
+
+      - alert: ErrorBudgetBurnDaily
+        expr: |
+          instance:probe_error:ratio_1d > (3 * 0.001)
+          and
+          instance:probe_error:ratio_2h > (3 * 0.001)
+        for: 1h
+        labels:
+          severity: ticket
+          slo: availability
+        annotations:
+          summary: "{{ $labels.instance }} is burning its error budget 3x too fast"
+          description: "10% of the 30-day error budget has gone in the last day. Open a ticket and fix it in working hours."
+          runbook_url: https://github.com/pavantrivedi/observability-stack/blob/main/docs/runbooks.md#errorbudgetburndaily
+
+      - alert: ErrorBudgetBurnSteady
+        expr: |
+          instance:probe_error:ratio_3d > (1 * 0.001)
+          and
+          instance:probe_error:ratio_6h > (1 * 0.001)
+        for: 3h
+        labels:
+          severity: ticket
+          slo: availability
+        annotations:
+          summary: "{{ $labels.instance }} is spending its error budget faster than it accrues"
+          description: "The service is on course to miss its 30-day SLO. Open a ticket."
+          runbook_url: https://github.com/pavantrivedi/observability-stack/blob/main/docs/runbooks.md#errorbudgetburnsteady

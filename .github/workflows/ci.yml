@@ -1,0 +1,81 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROMETHEUS_VERSION: "3.5.0"
+  ALERTMANAGER_VERSION: "0.28.1"
+  GRAFANA_ADMIN_PASSWORD: ci-only-password
+
+jobs:
+  validate:
+    name: Validate configuration and unit-test the alerts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install promtool and amtool
+        run: |
+          base=https://github.com/prometheus
+          curl -sSfL "${base}/prometheus/releases/download/v${PROMETHEUS_VERSION}/prometheus-${PROMETHEUS_VERSION}.linux-amd64.tar.gz" \
+            | sudo tar xz --strip-components=1 -C /usr/local/bin "prometheus-${PROMETHEUS_VERSION}.linux-amd64/promtool"
+          curl -sSfL "${base}/alertmanager/releases/download/v${ALERTMANAGER_VERSION}/alertmanager-${ALERTMANAGER_VERSION}.linux-amd64.tar.gz" \
+            | sudo tar xz --strip-components=1 -C /usr/local/bin "alertmanager-${ALERTMANAGER_VERSION}.linux-amd64/amtool"
+          pip install --user yamllint
+
+      - name: yamllint
+        run: yamllint -c .yamllint.yml .
+
+      - name: Prometheus config and rules
+        run: |
+          promtool check config prometheus/prometheus.yml
+          promtool check rules prometheus/rules/*.yml
+
+      - name: Unit-test the alert and recording rules
+        run: promtool test rules prometheus/tests/*.yml
+
+      - name: Alertmanager config
+        run: amtool check-config alertmanager/alertmanager.yml
+
+      - name: Grafana dashboards are valid JSON
+        run: |
+          for f in grafana/dashboards/*.json; do
+            python3 -m json.tool "$f" > /dev/null
+          done
+
+      - name: Compose file resolves
+        run: docker compose config --quiet
+
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
+
+  smoke-test:
+    name: Start the stack and check it end to end
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start the stack
+        run: docker compose up -d
+
+      - name: Smoke test
+        run: ./scripts/smoke-test.sh
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=100
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v

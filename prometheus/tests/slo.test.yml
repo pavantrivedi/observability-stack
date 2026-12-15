@@ -1,0 +1,86 @@
+rule_files:
+  - ../rules/slo.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  # A hard outage fires the fast-burn page once the 'for' period has passed.
+  - name: total outage pages quickly
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox-http",instance="http://app/health"}'
+        values: "0x30"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ErrorBudgetBurnFast
+        exp_alerts: []   # still pending
+      - eval_time: 10m
+        alertname: ErrorBudgetBurnFast
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              slo: availability
+              job: blackbox-http
+              instance: "http://app/health"
+            exp_annotations:
+              summary: "http://app/health is burning its error budget 14.4x too fast"
+              description: "At this rate the 30-day error budget is gone in about 2 days. Page the on-call."
+              runbook_url: https://github.com/pavantrivedi/observability-stack/blob/main/docs/runbooks.md#errorbudgetburnfast
+
+  # The short window makes the alert clear soon after recovery, even though the
+  # 1h window still remembers the outage.
+  - name: alert clears once the service recovers
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox-http",instance="http://app/health"}'
+        values: "0x20 1x100"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: ErrorBudgetBurnFast
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              slo: availability
+              job: blackbox-http
+              instance: "http://app/health"
+            exp_annotations:
+              summary: "http://app/health is burning its error budget 14.4x too fast"
+              description: "At this rate the 30-day error budget is gone in about 2 days. Page the on-call."
+              runbook_url: https://github.com/pavantrivedi/observability-stack/blob/main/docs/runbooks.md#errorbudgetburnfast
+      - eval_time: 60m
+        alertname: ErrorBudgetBurnFast
+        exp_alerts: []
+
+  # A healthy service never alerts, on any window.
+  - name: healthy service stays quiet
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox-http",instance="http://app/health"}'
+        values: "1x300"
+    alert_rule_test:
+      - eval_time: 250m
+        alertname: ErrorBudgetBurnFast
+        exp_alerts: []
+      - eval_time: 250m
+        alertname: ErrorBudgetBurnSlow
+        exp_alerts: []
+      - eval_time: 250m
+        alertname: ErrorBudgetBurnDaily
+        exp_alerts: []
+      - eval_time: 250m
+        alertname: ErrorBudgetBurnSteady
+        exp_alerts: []
+
+  # Recording rules produce the expected error ratio. The 5m window at minute 9
+  # holds 5 samples (Prometheus 3 ranges are left-open) and 3 of them failed.
+  - name: recording rule math
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox-http",instance="http://app/health"}'
+        values: "1 1 1 1 1 1 1 0 0 0"
+    promql_expr_test:
+      - expr: instance:probe_error:ratio_5m
+        eval_time: 9m
+        exp_samples:
+          - labels: 'instance:probe_error:ratio_5m{job="blackbox-http",instance="http://app/health"}'
+            value: 0.6
