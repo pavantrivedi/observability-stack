@@ -1,5 +1,7 @@
 # observability-stack
 
+<img src="docs/assets/header.svg" alt="observability-stack" width="100%">
+
 [![ci](https://github.com/pavantrivedi/observability-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/pavantrivedi/observability-stack/actions/workflows/ci.yml)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
