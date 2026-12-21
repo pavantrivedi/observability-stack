@@ -1,6 +1,7 @@
 <img src="docs/assets/header.svg" alt="observability-stack" width="100%">
 
 [![ci](https://github.com/pavantrivedi/observability-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/pavantrivedi/observability-stack/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/pavantrivedi/observability-stack)](https://github.com/pavantrivedi/observability-stack/releases)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 A monitoring and alerting stack you can start with one command, built around **SLO-based alerting**:
@@ -96,6 +97,12 @@ grafana/      provisioned datasource, dashboard provider and the overview dashbo
 docs/         runbooks
 scripts/      end-to-end smoke test
 ```
+
+## Contributing
+
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) lists the checks to run
+locally, [SECURITY.md](SECURITY.md) explains how to report a vulnerability privately, and
+[CHANGELOG.md](CHANGELOG.md) records what changed in each release.
 
 ## License
 
