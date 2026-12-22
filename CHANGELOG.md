@@ -19,6 +19,14 @@ All notable changes to this project are recorded here. The format follows
 - `severity=warning` alerts (`HostHighCpu`, `HostHighMemory`, `HostDiskWillFillIn4h`) matched no route and
   fell through to a receiver with no integrations, so they were never delivered. They now go to the ticket
   queue without waiting for working hours, and the root route is an explicit `catch-all` receiver.
+- The screenshots workflow rebases onto `main` before pushing, so a commit that lands during its ten-minute
+  wait no longer makes the push fail.
+
+### Changed
+
+- CI installs promtool 3.17.0 and amtool 0.35.1, the same versions as the Prometheus and Alertmanager images
+  in `docker-compose.yml`.
+- Every GitHub Action is pinned to a full commit SHA, with the version in a comment for Dependabot.
 
 ## [1.0.0] - 2026-12-16
 

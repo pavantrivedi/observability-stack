@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Start the stack
         run: docker compose up -d
@@ -38,7 +38,7 @@ jobs:
           ./scripts/smoke-test.sh
           sleep 600
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
 
@@ -57,6 +57,8 @@ jobs:
           git add docs/assets/grafana-*.png
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -m "docs: refresh Grafana screenshots from a live CI run"
+          # main may have moved during the ten-minute wait; replay the commit on top of it.
+          git pull --rebase origin main
           git push
 
       - name: Logs on failure
