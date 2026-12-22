@@ -16,7 +16,7 @@ WINDOW = os.environ.get("WINDOW", "10m")
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    context = browser.new_context(viewport={"width": 1440, "height": 780}, device_scale_factor=1.5)
+    context = browser.new_context(viewport={"width": 1440, "height": 870}, device_scale_factor=1.5)
     page = context.new_page()
 
     login = page.request.post(f"{GRAFANA}/login", data={"user": "admin", "password": PASSWORD})

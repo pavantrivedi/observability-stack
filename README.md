@@ -29,6 +29,16 @@ flowchart LR
     prom --> graf[Grafana<br/>provisioned dashboard]
 ```
 
+## What it looks like
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/grafana-dark.png">
+  <img src="docs/assets/grafana-light.png" alt="The provisioned Grafana dashboard after ten minutes of real data: 6 targets up, 0 down, 0 firing alerts, 100% probe availability, burn rate 0, CPU, memory, disk and probe latency panels." width="100%">
+</picture>
+
+Not a mock-up: the [screenshots workflow](.github/workflows/screenshots.yml) starts the stack, lets it collect ten minutes of data,
+photographs this dashboard in both themes and commits the images.
+
 ## Quick start
 
 ```bash
