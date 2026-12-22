@@ -2,7 +2,10 @@ global:
   resolve_timeout: 5m
 
 route:
-  receiver: default
+  # Catch-all. Every alert rule sets severity to page, ticket or warning; an alert
+  # that matches none of the routes below has a labelling bug, so it is delivered
+  # to its own receiver instead of being dropped.
+  receiver: catch-all
   group_by: [alertname, instance]
   group_wait: 30s
   group_interval: 5m
@@ -14,11 +17,28 @@ route:
       receiver: oncall-page
       group_wait: 10s
       repeat_interval: 1h
-    # Tickets can wait for working hours.
+    # Tickets are held outside working hours and delivered when the window opens.
     - matchers:
         - severity="ticket"
       receiver: ticket-queue
       repeat_interval: 24h
+      active_time_intervals:
+        - working-hours
+    # Warnings go to the same queue but are not held: HostDiskWillFillIn4h cannot
+    # wait for Monday morning.
+    - matchers:
+        - severity="warning"
+      receiver: ticket-queue
+      repeat_interval: 24h
+
+time_intervals:
+  - name: working-hours
+    time_intervals:
+      - weekdays: ["monday:friday"]
+        times:
+          - start_time: "09:00"
+            end_time: "18:00"
+        location: Asia/Kolkata
 
 inhibit_rules:
   # If a target is down, its slower symptoms are noise.
@@ -39,7 +59,6 @@ inhibit_rules:
 # Swap the webhook URLs for Slack, PagerDuty, Opsgenie or email in a real setup.
 # Secrets belong in files (api_url_file, routing_key_file), never in this repository.
 receivers:
-  - name: default
   - name: oncall-page
     webhook_configs:
       - url: http://webhook-echo:8080/page
@@ -47,4 +66,8 @@ receivers:
   - name: ticket-queue
     webhook_configs:
       - url: http://webhook-echo:8080/ticket
+        send_resolved: true
+  - name: catch-all
+    webhook_configs:
+      - url: http://webhook-echo:8080/catch-all
         send_resolved: true

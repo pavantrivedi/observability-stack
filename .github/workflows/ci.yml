@@ -47,6 +47,18 @@ jobs:
       - name: Alertmanager config
         run: amtool check-config alertmanager/alertmanager.yml
 
+      # A routing regression (an alert reaching the wrong receiver, or none) fails the build.
+      - name: Alertmanager routes
+        run: |
+          route() {
+            local expected="$1"; shift
+            amtool config routes test --config.file=alertmanager/alertmanager.yml --verify.receivers="${expected}" "$@"
+          }
+          route oncall-page alertname=ErrorBudgetBurnFast severity=page slo=availability
+          route ticket-queue alertname=ErrorBudgetBurnDaily severity=ticket slo=availability
+          route ticket-queue alertname=HostHighCpu severity=warning
+          route catch-all alertname=NoSeverityLabel
+
       - name: Grafana dashboards are valid JSON
         run: |
           for f in grafana/dashboards/*.json; do

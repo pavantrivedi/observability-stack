@@ -6,7 +6,19 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
 - Header image and project files: CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and pull request templates, CODEOWNERS, Dependabot.
+- A `working-hours` time interval (Monday to Friday, 09:00 to 18:00 Asia/Kolkata). Ticket notifications are
+  held outside it, which is what the README always claimed.
+- Alertmanager route tests (`amtool config routes test --verify.receivers`) in CI and `make check`: page,
+  ticket, warning and unlabelled alerts must each reach the expected receiver.
+
+### Fixed
+
+- `severity=warning` alerts (`HostHighCpu`, `HostHighMemory`, `HostDiskWillFillIn4h`) matched no route and
+  fell through to a receiver with no integrations, so they were never delivered. They now go to the ticket
+  queue without waiting for working hours, and the root route is an explicit `catch-all` receiver.
 
 ## [1.0.0] - 2026-12-16
 

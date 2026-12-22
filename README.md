@@ -24,7 +24,8 @@ flowchart LR
     bb --> prom
     prom[Prometheus<br/>recording and alert rules] -->|alerts| am[Alertmanager<br/>routing, grouping, inhibition]
     am -->|severity=page| page[On-call receiver]
-    am -->|severity=ticket| ticket[Ticket queue]
+    am -->|severity=ticket or warning| ticket[Ticket queue]
+    am -->|no known severity| catchall[Catch-all receiver]
     prom --> graf[Grafana<br/>provisioned dashboard]
 ```
 
@@ -60,9 +61,11 @@ over the 30 days. The rules use the multi-window, multi-burn-rate method from th
 The long window proves the problem is real and the short window proves it is still happening, so alerts fire
 quickly and also clear quickly after recovery. A test in `prometheus/tests` covers exactly that.
 
-**Routing.** Pages are grouped after 10 seconds and repeated hourly. Tickets wait for working hours.
-Inhibition rules stop a down target from also raising its slower symptoms, and stop a page from also opening
-the matching ticket.
+**Routing.** Pages are grouped after 10 seconds and repeated hourly. Tickets are held outside working hours
+(Monday to Friday, 09:00 to 18:00 Asia/Kolkata) and delivered when the window opens. Warnings go to the same
+ticket queue straight away, because a disk that will fill in four hours cannot wait for Monday. An alert with
+no known severity reaches a catch-all receiver instead of being dropped. Inhibition rules stop a down target
+from also raising its slower symptoms, and stop a page from also opening the matching ticket.
 
 **Runbooks.** Every alert links to `docs/runbooks.md`: what it means, how bad it is, what to check first.
 
@@ -73,6 +76,7 @@ the matching ticket.
 | Prometheus config and rule syntax | `promtool check config`, `promtool check rules` |
 | **Alert and recording rule behaviour** | `promtool test rules` against `prometheus/tests/` |
 | Alertmanager config | `amtool check-config` |
+| **Alert routing**: page, ticket, warning and unlabelled alerts reach the right receiver | `amtool config routes test` |
 | YAML, shell and dashboard JSON | `yamllint`, `shellcheck`, `json.tool` |
 | The stack really starts | `docker compose up`, then `scripts/smoke-test.sh` |
 
