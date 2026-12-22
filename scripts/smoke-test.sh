@@ -53,7 +53,7 @@ curl -fsS -X POST "${AM}/api/v2/alerts" -H 'Content-Type: application/json' \
   -d '[{"labels":{"alertname":"SmokeTestPage","severity":"page","instance":"smoke"},"annotations":{"summary":"smoke test"}}]' >/dev/null
 echo "waiting for the page to be delivered..."
 for _ in $(seq 1 30); do
-  if docker compose logs webhook-echo 2>/dev/null | grep -q 'SmokeTestPage'; then
+  if grep -q 'SmokeTestPage' <<<"$(docker compose logs webhook-echo 2>/dev/null)"; then
     echo "ok: alert routed to the on-call receiver"
     echo "smoke test passed"
     exit 0
