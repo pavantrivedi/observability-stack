@@ -8,9 +8,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
-- Header image and project files: CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and pull request templates, CODEOWNERS, Dependabot.
+- Header image in light and dark variants, and Dependabot for GitHub Actions and the Compose images.
+- A CI workflow that photographs the Grafana dashboard from a live stack.
 - A `working-hours` time interval (Monday to Friday, 09:00 to 18:00 Asia/Kolkata). Ticket notifications are
-  held outside it, which is what the README always claimed.
+  held outside it and delivered when it opens, as the README describes.
 - Alertmanager route tests (`amtool config routes test --verify.receivers`) in CI and `make check`: page,
   ticket, warning and unlabelled alerts must each reach the expected receiver.
 
@@ -27,6 +28,11 @@ All notable changes to this project are recorded here. The format follows
 - CI installs promtool 3.17.0 and amtool 0.35.1, the same versions as the Prometheus and Alertmanager images
   in `docker-compose.yml`.
 - Every GitHub Action is pinned to a full commit SHA, with the version in a comment for Dependabot.
+
+### Removed
+
+- The contributing guide, security policy, code of conduct, issue and pull request templates and CODEOWNERS
+  added earlier in this cycle.
 
 ## [1.0.0] - 2026-12-16
 
