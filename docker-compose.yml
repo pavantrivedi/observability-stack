@@ -32,7 +32,7 @@ services:
     restart: unless-stopped
 
   grafana:
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:13.4.1
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD (copy .env.example to .env)}
@@ -67,7 +67,7 @@ services:
 
   # Prints every webhook Alertmanager sends, so you can watch routing work.
   webhook-echo:
-    image: mendhak/http-https-echo:43
+    image: mendhak/http-https-echo:44
     environment:
       HTTP_PORT: "8080"
       DISABLE_REQUEST_LOGS: "false"
